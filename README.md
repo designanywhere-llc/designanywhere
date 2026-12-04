@@ -79,6 +79,8 @@ The repository-root `vercel.json` fails the build on purpose if the Root Directo
 
 Create the Blob store as **private** and connect it to this Vercel project. Vercel then injects `BLOB_READ_WRITE_TOKEN`. Leads are stored at `leads/YYYY/MM/<ISO timestamp>-<random>.json`. If the store rejects private access, the function retries once as a public blob with an unguessable suffix and does not publish a listing. Success is returned only after the blob write. A sent email responds `{ success: true, id, emailed: true, emailId }` (`emailId` is the Resend message id). If email fails after the blob write, the response is `{ success: true, id, emailed: false }` and the failure is written back onto the blob (or a `.email-error.json` sidecar).
 
+`POST /api/lead` reads a JSON object (`Content-Type: application/json`), which is what the contact form sends. An empty body, or any body that is not a JSON object, returns `400` `{ "success": false, "error": "Required: name, email, message" }`. A JSON object missing only some of those fields names the missing ones, for example `Required: email`. A field that is present but invalid still returns that field's own message, such as `Please enter a valid email address`.
+
 List recent leads (for the owner's assistant):
 
 ```bash
