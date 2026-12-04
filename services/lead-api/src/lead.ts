@@ -49,6 +49,82 @@ type StoredLead = {
 
 const UNAVAILABLE = "Contact form is temporarily unavailable.";
 
+/** Stable 400 for an empty or non-object body. Names every field the schema requires. */
+export const REQUIRED_LEAD_FIELDS_ERROR = "Required: name, email, message";
+
+const REQUIRED_LEAD_FIELD_ORDER = ["name", "email", "message"] as const;
+
+type LeadIssue = { message: string; path: ReadonlyArray<PropertyKey> };
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function stringField(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function requiredFieldsError(fields: ReadonlySet<string>): string {
+  const ordered = REQUIRED_LEAD_FIELD_ORDER.filter((field) => fields.has(field));
+  return ordered.length > 0 ? `Required: ${ordered.join(", ")}` : REQUIRED_LEAD_FIELDS_ERROR;
+}
+
+/**
+ * Turn Zod issues into one `error` string.
+ * Missing name, email, or message are listed together (`Required: email, message`).
+ * A present-but-invalid field keeps its own message.
+ */
+export function formatLeadValidationError(body: unknown, issues: readonly LeadIssue[]): string {
+  const missing = new Set<string>();
+  const other: string[] = [];
+  for (const issue of issues) {
+    const field = issue.path[0];
+    if (issue.message === "Name is required" || (field === "name" && issue.message === "Required")) {
+      missing.add("name");
+      continue;
+    }
+    if (issue.message === "Required" && (field === "email" || field === "message")) {
+      missing.add(String(field));
+      continue;
+    }
+    other.push(issue.message);
+  }
+  if (other.length > 0) return other[0] ?? "Invalid form data.";
+  if (
+    isJsonObject(body) &&
+    !displayName({
+      name: stringField(body.name),
+      firstName: stringField(body.firstName),
+      lastName: stringField(body.lastName),
+    })
+  ) {
+    missing.add("name");
+  }
+  if (missing.size === 0) return "Invalid form data.";
+  return requiredFieldsError(missing);
+}
+
+/**
+ * `request.json()` throws on an empty health-check body before Zod can name
+ * the missing fields. Parse the text ourselves so that case, and any other
+ * non-object body, returns the same required-field error as `{}`.
+ */
+async function readLeadObject(request: Request): Promise<Record<string, unknown> | null> {
+  let text: string;
+  try {
+    text = await request.text();
+  } catch {
+    return null;
+  }
+  if (text.trim() === "") return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isJsonObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function leadBlobPath(now: Date, randomId: string): { id: string; pathname: string } {
   const year = String(now.getUTCFullYear());
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
@@ -212,11 +288,9 @@ async function handleLeadInner(
     return jsonResponse(403, { success: false, error: "Origin not allowed." }, null);
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResponse(400, { success: false, error: "Invalid JSON." }, cors);
+  const body = await readLeadObject(request);
+  if (!body) {
+    return jsonResponse(400, { success: false, error: REQUIRED_LEAD_FIELDS_ERROR }, cors);
   }
 
   if (honeypotTripped(body)) {
@@ -234,8 +308,11 @@ async function handleLeadInner(
 
   const parsed = leadRequestSchema.safeParse(body);
   if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return jsonResponse(400, { success: false, error: first?.message ?? "Invalid form data." }, cors);
+    return jsonResponse(
+      400,
+      { success: false, error: formatLeadValidationError(body, parsed.error.issues) },
+      cors,
+    );
   }
 
   if (!deps.env.BLOB_READ_WRITE_TOKEN) {
