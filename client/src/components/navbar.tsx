@@ -9,7 +9,6 @@ export function Navbar() {
 
   const navLinks = [
     { label: "Home", href: "/" },
-    { label: "Products", href: `${import.meta.env.BASE_URL}#products` },
     { label: "Pricing", href: "/pricing" },
     { label: "Contact", href: "/contact" },
   ];
@@ -29,35 +28,20 @@ export function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((link) => {
-            const className = `px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              location === link.href
-                ? "text-white bg-slate-600"
-                : "text-slate-300 hover:text-white hover:bg-slate-600"
-            }`;
-            if (link.href.includes("#")) {
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  data-testid={`link-nav-${link.label.toLowerCase()}`}
-                  className={className}
-                >
-                  {link.label}
-                </a>
-              );
-            }
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                data-testid={`link-nav-${link.label.toLowerCase()}`}
-                className={className}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              data-testid={`link-nav-${link.label.toLowerCase()}`}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                location === link.href
+                  ? "text-white bg-slate-600"
+                  : "text-slate-300 hover:text-white hover:bg-slate-600"
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
 
         {/* Mobile Menu Toggle */}
@@ -75,37 +59,21 @@ export function Navbar() {
       {menuOpen && (
         <div className="md:hidden bg-slate-800 border-t border-slate-600 shadow-lg">
           <div className="px-6 py-4 space-y-1">
-            {navLinks.map((link) => {
-              const className = `block px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                location === link.href
-                  ? "text-white bg-slate-600"
-                  : "text-slate-300 hover:text-white hover:bg-slate-600"
-              }`;
-              if (link.href.includes("#")) {
-                return (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    data-testid={`link-mobile-nav-${link.label.toLowerCase()}`}
-                    onClick={() => setMenuOpen(false)}
-                    className={className}
-                  >
-                    {link.label}
-                  </a>
-                );
-              }
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  data-testid={`link-mobile-nav-${link.label.toLowerCase()}`}
-                  onClick={() => setMenuOpen(false)}
-                  className={className}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                data-testid={`link-mobile-nav-${link.label.toLowerCase()}`}
+                onClick={() => setMenuOpen(false)}
+                className={`block px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
+                  location === link.href
+                    ? "text-white bg-slate-600"
+                    : "text-slate-300 hover:text-white hover:bg-slate-600"
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
           </div>
         </div>
       )}
