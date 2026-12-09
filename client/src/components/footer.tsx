@@ -68,6 +68,15 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <a
+                  href={`${import.meta.env.BASE_URL}#products`}
+                  className="text-slate-400 hover:text-white text-sm transition-colors"
+                  data-testid="link-footer-products"
+                >
+                  Products
+                </a>
+              </li>
+              <li>
                 <Link
                   href="/pricing"
                   className="text-slate-400 hover:text-white text-sm transition-colors"
@@ -113,6 +122,15 @@ export function Footer() {
                   <span className="text-slate-400 text-sm">{service}</span>
                 </li>
               ))}
+              <li>
+                <a
+                  href={`${import.meta.env.BASE_URL}#business-systems`}
+                  className="text-slate-400 hover:text-white text-sm transition-colors"
+                  data-testid="link-footer-business-systems"
+                >
+                  Custom Business Systems
+                </a>
+              </li>
             </ul>
           </div>
         </div>

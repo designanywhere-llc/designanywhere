@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Wrench, Box, Settings, Layers, Database, Factory, ChevronDown } from "lucide-react";
+import { ArrowRight, Wrench, Box, Settings, Layers, Database, Factory, ChevronDown, LayoutDashboard, Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MotionMedia } from "@/components/motion-media";
+import { ProductsSection } from "@/components/products-section";
 import { ResponsiveImage } from "@/components/responsive-image";
 import { serviceCatalog } from "@/content/services";
 import { CARD_IMAGE_SIZES, HERO_IMAGE_SIZES, INTRO_IMAGE_SIZES } from "@/lib/imageMeta";
@@ -275,6 +276,17 @@ export default function Home() {
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
+            <a href="#products">
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/40 text-white bg-white/10 backdrop-blur-sm px-8"
+                data-testid="button-hero-our-products"
+              >
+                Our Products
+                <ChevronDown className="ml-2 w-5 h-5" />
+              </Button>
+            </a>
             <a href="#services">
               <Button
                 size="lg"
@@ -289,10 +301,17 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
+        <a
+          href="#products"
+          className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 animate-bounce rounded-full motion-reduce:animate-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          aria-label="Our products"
+          data-testid="link-hero-products"
+        >
           <ChevronDown className="w-6 h-6 text-white/60" />
-        </div>
+        </a>
       </section>
+
+      <ProductsSection />
 
       {/* Services Section — dark background so "Our Services" reads in white */}
       <section id="services" className="scroll-mt-20 py-24 bg-slate-800">
@@ -340,6 +359,92 @@ export default function Home() {
                 data-testid="button-services-get-in-touch"
               >
                 Get in Touch
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Business Systems Section */}
+      <section id="business-systems" className="scroll-mt-20 py-24 bg-slate-50" data-testid="section-business-systems">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-14">
+            <span className="text-sm font-semibold tracking-[0.2em] uppercase text-blue-600 mb-3 block">
+              New Service
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
+              Custom Business Systems
+            </h2>
+            <p className="text-slate-600 max-w-2xl mx-auto text-lg">
+              Systems that make your business easy to run and scale. We build a mobile-first operations hub
+              around how you actually work, without bloated subscriptions or features you'll never use.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="rounded-xl bg-white border border-slate-200 shadow-sm p-8" data-testid="card-business-systems-available">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
+                  <LayoutDashboard className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">Available Today</h3>
+              </div>
+              <ul className="space-y-3">
+                {[
+                  "Sales pipeline and funnel tracking",
+                  "Revenue forecasting",
+                  "Project Gantt charts and capacity planning",
+                  "People economics: loaded cost and revenue per employee",
+                  "Multi-brand profit & loss",
+                  "S-corp payroll and quarterly tax prep worksheets (preparation only, not filing)",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-slate-700">
+                    <Check className="w-5 h-5 text-blue-600 mt-0.5 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-xl bg-white border border-slate-200 shadow-sm p-8" data-testid="card-business-systems-coming">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center">
+                  <Clock className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">In Development</h3>
+              </div>
+              <ul className="space-y-4">
+                {[
+                  ["Module toggles", "You decide which sections your business uses, like turning benefits on or off."],
+                  ["Role and group permissions", "Managers, HR, and sales each see and edit only the sections you give them."],
+                  ["Lean ERP/MRP", "Parts and BOMs, inventory, purchase orders, work orders, and buy/build planning."],
+                ].map(([title, desc]) => (
+                  <li key={title} className="text-slate-700">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                      {title}
+                      <span className="text-xs font-semibold uppercase tracking-wide text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5">
+                        Coming soon
+                      </span>
+                    </div>
+                    <p className="text-sm mt-1">{desc}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="text-center mt-14">
+            <p className="text-slate-600 mb-6">
+              Want to try it first? An invite-only interactive demo is available on request.
+            </p>
+            <Link href="/contact">
+              <Button
+                size="lg"
+                className="bg-blue-600 hover:bg-blue-500 text-white border-0 px-10"
+                data-testid="button-business-systems-request-demo"
+              >
+                Request a Demo
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>

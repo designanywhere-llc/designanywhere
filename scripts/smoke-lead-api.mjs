@@ -74,6 +74,35 @@ try {
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get("access-control-allow-origin"), "https://designanywhere.org");
 
+  const empty = await mod.POST(
+    new Request("https://api.designanywhere.org/api/lead", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://designanywhere.org",
+      },
+      body: "",
+    }),
+  );
+  const emptyBody = await empty.json();
+  assert.equal(empty.status, 400);
+  assert.equal(emptyBody.success, false);
+  assert.equal(emptyBody.error, "Required: name, email, message");
+
+  const malformed = await mod.POST(
+    new Request("https://api.designanywhere.org/api/lead", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://designanywhere.org",
+      },
+      body: "{",
+    }),
+  );
+  const malformedBody = await malformed.json();
+  assert.equal(malformed.status, 400);
+  assert.equal(malformedBody.error, "Required: name, email, message");
+
   const missingToken = await mod.POST(
     new Request("https://api.designanywhere.org/api/lead", {
       method: "POST",
