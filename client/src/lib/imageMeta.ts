@@ -10,6 +10,8 @@ export const HERO_IMAGE_SIZES = "100vw";
 export const INTRO_IMAGE_SIZES = "(min-width: 1280px) 960px, 100vw";
 export const CARD_IMAGE_SIZES =
   "(min-width: 1280px) 380px, (min-width: 768px) 46vw, calc(100vw - 3rem)";
+export const PRODUCT_IMAGE_SIZES =
+  "(min-width: 1024px) 560px, (min-width: 768px) 46vw, calc(100vw - 3rem)";
 
 function photo(width: number, height: number): RasterMeta {
   return {
@@ -17,6 +19,12 @@ function photo(width: number, height: number): RasterMeta {
     height,
     widths: [480, 700, 1100].filter((candidate) => candidate <= width),
   };
+}
+
+/** Diagrams and screenshots keep a full-size variant so enlarged views stay sharp. */
+function diagram(width: number, height: number): RasterMeta {
+  const preferred = [640, 960, 1280, 1600].filter((candidate) => candidate < width - 40);
+  return { width, height, widths: [...preferred, width] };
 }
 
 const poster: RasterMeta = { width: 1280, height: 720, widths: [768, 1280] };
@@ -52,6 +60,22 @@ export const imageMeta: Record<string, RasterMeta> = {
 
 for (const [file, width, height] of servicePhotos) {
   imageMeta[`images/services/${file}`] = photo(width, height);
+}
+
+const productPhotos: Array<[string, number, number]> = [
+  ["solar-carport/standard-2car-24x24-layout.webp", 1227, 1106],
+  ["solar-carport/standard-2car-24x24-section.webp", 1299, 728],
+  ["solar-carport/l1-option-c-20x24-demo.webp", 1549, 1065],
+  ["solar-patio/fa-site-l1-l4-iso.webp", 1600, 1478],
+  ["solar-patio/fa-site-l1-l4-iso-elevated-pad.webp", 1169, 1187],
+  ["solar-patio/site-l1-l4-plan.webp", 1600, 712],
+  ["business-hub/demo-dashboard-desktop.webp", 1600, 1054],
+  ["business-hub/demo-gantt-desktop.webp", 1600, 1054],
+  ["business-hub/marketing-business-systems-desktop.webp", 1440, 931],
+];
+
+for (const [file, width, height] of productPhotos) {
+  imageMeta[`images/products/${file}`] = diagram(width, height);
 }
 
 export function stripAssetBase(src: string, assetBase = "/"): string {

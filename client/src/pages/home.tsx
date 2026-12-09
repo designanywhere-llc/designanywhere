@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ArrowRight, Wrench, Box, Settings, Layers, Database, Factory, ChevronDown, LayoutDashboard, Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MotionMedia } from "@/components/motion-media";
+import { ProductsSection } from "@/components/products-section";
 import { ResponsiveImage } from "@/components/responsive-image";
 import { serviceCatalog } from "@/content/services";
 import { CARD_IMAGE_SIZES, HERO_IMAGE_SIZES, INTRO_IMAGE_SIZES } from "@/lib/imageMeta";
@@ -275,6 +276,17 @@ export default function Home() {
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
+            <a href="#products">
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/40 text-white bg-white/10 backdrop-blur-sm px-8"
+                data-testid="button-hero-our-products"
+              >
+                Our Products
+                <ChevronDown className="ml-2 w-5 h-5" />
+              </Button>
+            </a>
             <a href="#services">
               <Button
                 size="lg"
@@ -289,10 +301,17 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
+        <a
+          href="#products"
+          className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 animate-bounce rounded-full motion-reduce:animate-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          aria-label="Our products"
+          data-testid="link-hero-products"
+        >
           <ChevronDown className="w-6 h-6 text-white/60" />
-        </div>
+        </a>
       </section>
+
+      <ProductsSection />
 
       {/* Services Section — dark background so "Our Services" reads in white */}
       <section id="services" className="scroll-mt-20 py-24 bg-slate-800">

@@ -68,6 +68,15 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <a
+                  href={`${import.meta.env.BASE_URL}#products`}
+                  className="text-slate-400 hover:text-white text-sm transition-colors"
+                  data-testid="link-footer-products"
+                >
+                  Products
+                </a>
+              </li>
+              <li>
                 <Link
                   href="/pricing"
                   className="text-slate-400 hover:text-white text-sm transition-colors"
