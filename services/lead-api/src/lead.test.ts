@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { DEFAULT_BCC, DEFAULT_FROM, DEFAULT_TO, toResendPayload, type LeadEmail } from "./email.js";
+import { buildContactPayload } from "../../../client/src/lib/submitContact.ts";
 import {
   handleLead,
   isPrivateAccessUnsupported,
+  REQUIRED_LEAD_FIELDS_ERROR,
   type BlobPutOptions,
   type LeadDeps,
 } from "./lead.js";
@@ -473,23 +475,120 @@ describe("handleLead", () => {
     assert.equal(blobs.filter((call) => call.options.allowOverwrite === false).length, 5);
   });
 
-  it("rejects invalid JSON and the wrong method without storing", async () => {
-    const { deps, blobs } = harness();
-    const invalid = await handleLead(
-      new Request("https://api.designanywhere.org/api/lead", {
-        method: "POST",
-        headers: { Origin: "https://designanywhere.org", "Content-Type": "application/json" },
-        body: "{",
-      }),
-      deps,
+  it("names the required fields for an empty or malformed body and does not store it", async () => {
+    const { deps, blobs, emails } = harness();
+    const headers = { Origin: "https://designanywhere.org", "Content-Type": "application/json" };
+    const url = "https://api.designanywhere.org/api/lead";
+    const bodies = ["", "   \n", "{", "null", "[]", '"just a string"', "42", "not json"];
+    for (const body of bodies) {
+      const response = await read(
+        await handleLead(new Request(url, { method: "POST", headers, body }), deps),
+      );
+      assert.equal(response.status, 400, `body ${JSON.stringify(body)}`);
+      assert.equal(response.json.success, false);
+      assert.equal(response.json.error, REQUIRED_LEAD_FIELDS_ERROR);
+      assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://designanywhere.org");
+    }
+
+    const noBody = await read(
+      await handleLead(
+        new Request(url, { method: "POST", headers: { Origin: "https://designanywhere.org" } }),
+        deps,
+      ),
     );
-    const invalidBody = await read(invalid);
-    assert.equal(invalidBody.status, 400);
-    assert.equal(invalidBody.json.error, "Invalid JSON.");
+    assert.equal(noBody.status, 400);
+    assert.equal(noBody.json.error, "Required: name, email, message");
 
     const get = await read(await handleLead(post(validContact, {}, "GET"), deps));
     assert.equal(get.status, 405);
     assert.equal(blobs.length, 0);
+    assert.equal(emails.length, 0);
+  });
+
+  it("names only the required fields that are missing, and keeps specific field errors", async () => {
+    const { deps, blobs, emails } = harness();
+    const empty = await read(await handleLead(post({}, { "X-Forwarded-For": "203.0.113.21" }), deps));
+    assert.equal(empty.status, 400);
+    assert.equal(empty.json.error, "Required: name, email, message");
+
+    const noName = await read(
+      await handleLead(
+        post(
+          { email: "ada@example.com", message: "Hello there." },
+          { "X-Forwarded-For": "203.0.113.22" },
+        ),
+        deps,
+      ),
+    );
+    assert.equal(noName.json.error, "Required: name");
+
+    const noEmail = await read(
+      await handleLead(
+        post({ name: "Ada", message: "Hello there." }, { "X-Forwarded-For": "203.0.113.23" }),
+        deps,
+      ),
+    );
+    assert.equal(noEmail.json.error, "Required: email");
+
+    const firstNameOnly = await read(
+      await handleLead(
+        post({ firstName: "Ada" }, { "X-Forwarded-For": "203.0.113.24" }),
+        deps,
+      ),
+    );
+    assert.equal(firstNameOnly.json.error, "Required: email, message");
+
+    const badEmail = await read(
+      await handleLead(
+        post({ ...validContact, email: "not-an-email" }, { "X-Forwarded-For": "203.0.113.25" }),
+        deps,
+      ),
+    );
+    assert.equal(badEmail.status, 400);
+    assert.equal(badEmail.json.error, "Please enter a valid email address");
+
+    const tooLong = await read(
+      await handleLead(
+        post(
+          { ...validContact, message: "A".repeat(5001) },
+          { "X-Forwarded-For": "203.0.113.26" },
+        ),
+        deps,
+      ),
+    );
+    assert.equal(tooLong.json.error, "Message must be at most 5,000 characters");
+    assert.equal(blobs.length, 0);
+    assert.equal(emails.length, 0);
+  });
+
+  it("stores and emails the JSON payload the live contact form sends", async () => {
+    const payload = buildContactPayload(
+      {
+        firstName: "Ada",
+        lastName: "Lovelace",
+        email: "ada@example.com",
+        phone: "555-0100",
+        service: "Product Design",
+        subject: "Prototype quote",
+        message: "Need a bracket redesigned for machining.",
+      },
+      { honey: "", pageUrl: "https://designanywhere.org/contact/" },
+    );
+    const { deps, blobs, emails } = harness();
+    const response = await read(
+      await handleLead(post(payload, { "X-Forwarded-For": "203.0.113.80" }), deps),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.json.success, true);
+    assert.equal(response.json.emailed, true);
+    assert.equal(emails.length, 1);
+    assert.equal(emails[0]?.to, DEFAULT_TO);
+    assert.equal(emails[0]?.replyTo, "ada@example.com");
+    assert.match(emails[0]?.text ?? "", /Need a bracket redesigned for machining/);
+    const stored = JSON.parse(blobs[0]?.body ?? "{}") as { name?: string; pageUrl?: string; email?: string };
+    assert.equal(stored.name, "Ada Lovelace");
+    assert.equal(stored.email, "ada@example.com");
+    assert.equal(stored.pageUrl, "https://designanywhere.org/contact/");
   });
 
   it("stores a quote estimate and uses service when subject is omitted", async () => {
