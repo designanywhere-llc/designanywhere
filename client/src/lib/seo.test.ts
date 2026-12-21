@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+  ANTHROPIC_CRAWLER_USER_AGENTS,
   HOME_DESCRIPTION,
   HOME_TITLE,
   SITE_ORIGIN,
@@ -59,5 +60,17 @@ describe("robots and sitemap", () => {
     assert.equal(fs.readFileSync(path.join(publicDir, "robots.txt"), "utf8"), robots);
     assert.equal(fs.readFileSync(path.join(publicDir, "sitemap.xml"), "utf8"), sitemap);
     assert.equal(SITE_ORIGIN, "https://designanywhere.org");
+  });
+
+  it("keeps general crawlers allowed and blocks Anthropic User-Agents", () => {
+    const robots = renderRobotsTxt();
+    assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
+    assert.equal(ANTHROPIC_CRAWLER_USER_AGENTS.length, 6);
+    for (const userAgent of ANTHROPIC_CRAWLER_USER_AGENTS) {
+      assert.match(
+        robots,
+        new RegExp(`User-agent: ${userAgent.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\nDisallow: /`),
+      );
+    }
   });
 });

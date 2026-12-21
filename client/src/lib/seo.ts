@@ -236,8 +236,21 @@ export function applySeoToHtml(template: string, page: PageSeo, assetBase: strin
   return html;
 }
 
+/** Anthropic crawler User-Agents blocked from the public site. */
+export const ANTHROPIC_CRAWLER_USER_AGENTS = [
+  "ClaudeBot",
+  "Claude-Web",
+  "Claude-User",
+  "Claude-SearchBot",
+  "Claude-Agent",
+  "anthropic-ai",
+] as const;
+
 export function renderRobotsTxt(): string {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
+  const anthropicBlocks = ANTHROPIC_CRAWLER_USER_AGENTS.map(
+    (userAgent) => `User-agent: ${userAgent}\nDisallow: /`,
+  ).join("\n\n");
+  return `User-agent: *\nAllow: /\n\n${anthropicBlocks}\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
 }
 
 export function renderSitemapXml(): string {
